@@ -1,11 +1,13 @@
 import chalk from 'chalk';
 import fs from 'fs-extra';
-import { glob } from 'glob';
+import { glob as nativeGlob } from 'node:fs/promises';
 import path from 'path';
+import { glob } from 'tinyglobby';
 
 import logger from '../Logger';
 import type { DownloadedDependencies } from './Artifacts.types';
 import {
+  getSiblingProductNames,
   isCheckedInResolvedTarget,
   resolveCheckedInManifestAsync,
   resolveCheckedInManifestRoot,
@@ -92,7 +94,7 @@ ${allImports.join('\n')}
  * `import Testing` into the shipped `.swiftinterface`, which no consumer app can resolve.
  */
 export function getTargetExcludePatterns(target: Pick<SourceTarget, 'exclude'>): string[] {
-  return [...(target.exclude ?? []), '**/Tests/**'];
+  return [...(target.exclude ?? []), '**/Tests/**', '**/*Tests/**'];
 }
 
 export const SPMGenerator = {
@@ -144,7 +146,11 @@ export const SPMGenerator = {
 
     const checkedInRoot = resolveCheckedInManifestRoot(pkg);
     if (checkedInRoot) {
-      const targets = await resolveCheckedInManifestAsync(checkedInRoot, product);
+      const targets = await resolveCheckedInManifestAsync(
+        checkedInRoot,
+        product,
+        getSiblingProductNames(pkg, product)
+      );
       const internalTargetNames = new Set(targets.map((target) => target.name));
       for (const target of targets) {
         if (!isCheckedInResolvedTarget(target)) continue;
@@ -250,6 +256,7 @@ export const SPMGenerator = {
           }
 
           const mappedSourceFiles = await glob(mapping.from, {
+            expandDirectories: false,
             cwd: targetSourcePath,
             ignore: targetExcludes,
           });
@@ -295,7 +302,11 @@ export const SPMGenerator = {
       }
 
       // Use glob to get the source files
-      const files = await glob(pattern, { cwd: targetSourcePath, ignore: targetExcludes });
+      const files = await glob(pattern, {
+        expandDirectories: false,
+        cwd: targetSourcePath,
+        ignore: targetExcludes,
+      });
 
       // Track all valid destination paths to detect stale symlinks later
       const validDestPaths = new Set<string>();
@@ -323,7 +334,9 @@ export const SPMGenerator = {
       // Clean up stale source symlinks from previous runs (e.g., files that were
       // added to the exclude list). Only remove symlinks matching the source pattern
       // that are no longer in the valid set.
-      const allExistingFiles = await glob(pattern, { cwd: targetDestination });
+      const allExistingFiles = await Array.fromAsync(
+        nativeGlob(pattern, { cwd: targetDestination })
+      );
       for (const file of allExistingFiles) {
         const filePath = path.join(targetDestination, file);
         if (!validDestPaths.has(filePath)) {
@@ -339,6 +352,7 @@ export const SPMGenerator = {
       // to avoid accidentally pulling in headers from other targets/products
       if (target.headerPattern) {
         const headerFiles = await glob(target.headerPattern, {
+          expandDirectories: false,
           cwd: targetSourcePath,
           ignore: targetExcludes,
         });
@@ -399,7 +413,7 @@ export const SPMGenerator = {
 
         for (const resource of target.resources) {
           // Glob-expand the resource path against the package root
-          const matchedFiles = await glob(resource.path, { cwd: pkg.path });
+          const matchedFiles = await Array.fromAsync(nativeGlob(resource.path, { cwd: pkg.path }));
 
           if (matchedFiles.length === 0) {
             throw new Error(

@@ -1,9 +1,15 @@
 // Copyright 2018-present 650 Industries. All rights reserved.
 
 import ExpoModulesCore
+import UniformTypeIdentifiers
 
 let onClipboardChanged = "onClipboardChanged"
 
+#if os(macOS)
+@ExpoModule("ExpoClipboard")
+#else
+@ExpoModule("ExpoClipboard", views: [ClipboardPasteButton.self])
+#endif
 public class ClipboardModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ExpoClipboard")
@@ -20,6 +26,26 @@ public class ClipboardModule: Module {
     }
 
     AsyncFunction("setStringAsync") { (content: String?, options: SetStringOptions) -> Bool in
+      #if !os(macOS)
+      if let content, options.localOnly || options.expiresAt != nil {
+        var pasteboardOptions: [UIPasteboard.OptionsKey: Any] = [:]
+        if options.localOnly {
+          pasteboardOptions[.localOnly] = true
+        }
+        if let expiresAt = options.expiresAt {
+          pasteboardOptions[.expirationDate] = Date(timeIntervalSince1970: expiresAt / 1000)
+        }
+        let item: [String: Any]
+        switch options.inputFormat {
+        case .plainText:
+          item = [UTType.utf8PlainText.identifier: content]
+        case .html:
+          item = UIPasteboard.htmlItem(content) ?? [UTType.utf8PlainText.identifier: ""]
+        }
+        UIPasteboard.general.setItems([item], options: pasteboardOptions)
+        return true
+      }
+      #endif
       switch options.inputFormat {
       case .plainText:
         UIPasteboard.general.string = content
@@ -107,46 +133,6 @@ public class ClipboardModule: Module {
 
     OnStopObserving {
       NotificationCenter.default.removeObserver(self, name: UIPasteboard.changedNotification, object: nil)
-    }
-    #endif
-
-    // MARK: - View
-
-    #if !os(macOS)
-    View(ClipboardPasteButton.self) {
-      Events("onPastePressed")
-
-      Prop("backgroundColor") { (view, color: UIColor?) in
-        if view.baseBackgroundColor != color {
-          view.baseBackgroundColor = color
-        }
-      }
-
-      Prop("foregroundColor") { (view, color: UIColor?) in
-        if view.baseForegroundColor != color {
-          view.baseForegroundColor = color
-        }
-      }
-
-      Prop("acceptedContentTypes") { (view, types: [AcceptedTypes]?) in
-        view.acceptedContentTypes = types ?? []
-      }
-
-      Prop("cornerStyle") { (view, style: CornerStyle?) in
-        view.cornerStyle = style ?? .capsule
-      }
-
-      Prop("displayMode") { (view, mode: DisplayMode?) in
-        view.displayMode = mode ?? .iconAndLabel
-      }
-
-      Prop("imageOptions") { (view, options: GetImageOptions?) in
-        view.imageOptions = options ?? GetImageOptions()
-      }
-
-      OnViewDidUpdateProps { view in
-        view.update()
-      }
     }
     #endif
   }

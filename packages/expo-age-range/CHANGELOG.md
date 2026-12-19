@@ -1,5 +1,29 @@
 # Changelog
 
+## 59.0.0
+
+### Major Changes
+
+- SDK 59 branch cut. ([#55229](https://github.com/expo/expo/pull/55229) by [@gabrieldonadel](https://github.com/gabrieldonadel))
+
+### Patch Changes
+
+- [Android] Migrate to the Expo Modules API 2.0. ([#53005](https://github.com/expo/expo/pull/53005) by [@lukmccall](https://github.com/lukmccall))
+- [Android][Internal] Keep the age signals request helpers as top-level functions so the unit tests call the module code. ([#53081](https://github.com/expo/expo/pull/53081) by [@vonovak](https://github.com/vonovak))
+- [iOS] Build from a checked-in Package.swift that the Expo SwiftPM plugin uses when the module is built from source. ([#53103](https://github.com/expo/expo/pull/53103) by [@chrfalch](https://github.com/chrfalch))
+
+## 58.0.2
+
+### Patch Changes
+
+- Bump precompiled artifacts due to ABI breakage in expo-modules-jsi@58.0.6. ([#50881](https://github.com/expo/expo/pull/50881) by [@kitten](https://github.com/kitten))
+
+## 58.0.1
+
+### Patch Changes
+
+- Force-bump all packages, due to migration to changesets. ([#50762](https://github.com/expo/expo/pull/50762) by [@kitten](https://github.com/kitten))
+
 ## 58.0.0 — 2026-09-10
 
 ### 🛠 Breaking changes

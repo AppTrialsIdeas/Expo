@@ -1,5 +1,62 @@
 # Changelog
 
+## 59.0.1
+
+### Patch Changes
+
+- Read each native constant on its first access, instead of all of them when the app imports `expo-constants`. On iOS, the native module now uses Expo Modules API 2.0 and computes each constant on its first read, so expensive constants such as `systemFonts` are no longer computed during app startup when the app doesn't use them. ([#55709](https://github.com/expo/expo/pull/55709) by [@tsapeta](https://github.com/tsapeta))
+
+## 59.0.0
+
+### Major Changes
+
+- SDK 59 branch cut. ([#55229](https://github.com/expo/expo/pull/55229) by [@gabrieldonadel](https://github.com/gabrieldonadel))
+
+### Patch Changes
+
+- Updated dependencies. ([#52102](https://github.com/expo/expo/pull/52102), [#52688](https://github.com/expo/expo/pull/52688), [#52831](https://github.com/expo/expo/pull/52831), [#52934](https://github.com/expo/expo/pull/52934), [#55229](https://github.com/expo/expo/pull/55229))
+  - @expo/require-utils@59.0.0
+  - @expo/env@2.7.0
+
+## 58.0.13
+
+### Patch Changes
+
+- Updated dependencies. ([#51946](https://github.com/expo/expo/pull/51946))
+  - @expo/env@2.5.3
+
+## 58.0.12
+
+### Patch Changes
+
+- Updated dependencies. ([#51535](https://github.com/expo/expo/pull/51535))
+  - @expo/require-utils@58.0.4
+
+## 58.0.11
+
+### Patch Changes
+
+- Updated dependencies. ([#51321](https://github.com/expo/expo/pull/51321))
+  - @expo/env@2.5.2
+
+## 58.0.10
+
+### Patch Changes
+
+- Updated dependencies. ([#51076](https://github.com/expo/expo/pull/51076), [#51080](https://github.com/expo/expo/pull/51080), [#51089](https://github.com/expo/expo/pull/51089))
+  - @expo/require-utils@58.0.3
+
+## 58.0.9
+
+### Patch Changes
+
+- Force-bump all packages, due to migration to changesets. ([#50762](https://github.com/expo/expo/pull/50762) by [@kitten](https://github.com/kitten))
+- [iOS] Load app config and `.env` files in the build's mode: development for configurations containing `Debug`, production otherwise. ([#49511](https://github.com/expo/expo/pull/49511) by [@ramonclaudio](https://github.com/ramonclaudio))
+- [Android] Load app config and `.env` files in each build variant's mode: development for `debug` and `debugOptimized` build types, production otherwise. ([#50661](https://github.com/expo/expo/pull/50661) by [@ramonclaudio](https://github.com/ramonclaudio))
+- Updated dependencies. ([#50762](https://github.com/expo/expo/pull/50762))
+  - @expo/env@2.5.1
+  - @expo/require-utils@58.0.2
+
 ## 58.0.8 — 2026-09-28
 
 _This version does not introduce any user-facing changes._

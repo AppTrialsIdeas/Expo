@@ -19,16 +19,48 @@ function resolveAutolinkingBin() {
   });
 }
 
-/** `expo-modules-autolinking resolve --platform apple --json` from the app root. */
-function resolveExpoModules(appRoot) {
-  const bin = resolveAutolinkingBin();
-  const stdout = execFileSync(process.execPath, [bin, 'resolve', '--platform', 'apple', '--json'], {
-    cwd: appRoot,
-    encoding: 'utf8',
-    maxBuffer: MAX_BUFFER,
-  });
-  const parsed = JSON.parse(stdout);
-  return Array.isArray(parsed) ? parsed : (parsed.modules ?? []);
+function runAutolinking(appRoot, args) {
+  return JSON.parse(
+    execFileSync(process.execPath, [resolveAutolinkingBin(), ...args], {
+      cwd: appRoot,
+      encoding: 'utf8',
+      maxBuffer: MAX_BUFFER,
+    })
+  );
+}
+
+/**
+ * `resolve --platform apple --json`: {modules, extraDependencies, buildFromSource}, all
+ * always arrays (older CLIs return the bare array). `buildFromSource` is the app's
+ * autolinking option, read from the same output CocoaPods reads it from.
+ *
+ * `resolve` reads Podfile.properties.json from its project root, so `nativeRoot` (the
+ * ios dir CocoaPods runs it from) is passed as `--project-root`. Modules still resolve
+ * from the app's package.json, found by walking up from there.
+ */
+function resolveExpoModules(appRoot, nativeRoot) {
+  const parsed = runAutolinking(appRoot, [
+    'resolve',
+    '--platform',
+    'apple',
+    '--json',
+    '--strict-podfile-properties',
+    '--project-root',
+    nativeRoot,
+  ]);
+  if (Array.isArray(parsed)) {
+    return { modules: parsed, extraDependencies: [], buildFromSource: [] };
+  }
+  return {
+    modules: parsed.modules ?? [],
+    extraDependencies: parsed.extraDependencies ?? [],
+    buildFromSource: parsed.configuration?.buildFromSource ?? [],
+  };
+}
+
+/** `prebuilt-metadata --json`: the same pod → package → product document `pod install` reads. */
+function prebuiltMetadata(appRoot) {
+  return runAutolinking(appRoot, ['prebuilt-metadata', '--json']);
 }
 
 /**
@@ -39,6 +71,9 @@ function resolveExpoModules(appRoot) {
  *
  * `--target-name` and `--podfile-properties-file-path` only have an effect together: inline
  * modules are registered by looking the target name up in the properties file.
+ *
+ * `swiftModuleNamesByPod` names the SwiftPM target of each pod that is not built as a target named
+ * after the pod. Autolinking derives the Swift module name from it.
  */
 function generateModulesProvider({
   appRoot,
@@ -47,6 +82,7 @@ function generateModulesProvider({
   targetName = null,
   entitlementPath = null,
   podfilePropertiesPath = null,
+  swiftModuleNamesByPod = new Map(),
 }) {
   // `--packages` is variadic and the CLI rejects it without a value, so an app that
   // autolinks nothing (everything excluded) must not reach the generator at all.
@@ -65,11 +101,19 @@ function generateModulesProvider({
       appRoot,
       '--platform',
       'apple',
+      // The generated SwiftPM manifests target iOS only.
+      '--target-platform',
+      'ios',
       ...(targetName != null ? ['--target-name', targetName] : []),
       ...(entitlementPath != null ? ['--entitlement', entitlementPath] : []),
       ...(podfilePropertiesPath != null
         ? ['--podfile-properties-file-path', podfilePropertiesPath]
         : []),
+      '--strict-podfile-properties',
+      ...[...swiftModuleNamesByPod].flatMap(([podName, moduleName]) => [
+        '--swift-module-name',
+        `${podName}=${moduleName}`,
+      ]),
       // Variadic: everything after it is read as a package name, so it goes last.
       '--packages',
       ...moduleNames,
@@ -96,6 +140,7 @@ function runDumpPackage(moduleRoot) {
 module.exports = {
   resolveAutolinkingBin,
   resolveExpoModules,
+  prebuiltMetadata,
   generateModulesProvider,
   runDumpPackage,
 };

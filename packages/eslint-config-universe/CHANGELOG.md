@@ -1,5 +1,17 @@
 # Changelog
 
+## 16.2.0
+
+### Minor Changes
+
+- SDK 59 branch cut. ([#55229](https://github.com/expo/expo/pull/55229) by [@gabrieldonadel](https://github.com/gabrieldonadel))
+
+## 16.1.2
+
+### Patch Changes
+
+- Force-bump all packages, due to migration to changesets. ([#50762](https://github.com/expo/expo/pull/50762) by [@kitten](https://github.com/kitten))
+
 ## 16.1.1 — 2026-09-21
 
 _This version does not introduce any user-facing changes._
